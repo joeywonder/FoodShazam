@@ -1,18 +1,22 @@
 import "server-only";
 import { removeAllergenClaims } from "../allergens";
-import { IdentificationSchema, type Identification } from "../schema/dish";
+import { usesDemoScans } from "../config";
+import type { ScanResponse } from "../schema/api";
+import { IdentificationSchema } from "../schema/dish";
+import { claudeIdentifier } from "./claude";
 import { mockIdentifier } from "./mock";
 
 /** Returns unknown on purpose: provider output is untrusted until validated. */
 export type Identifier = (photo: Buffer, scenario?: string) => Promise<unknown>;
 
-/** Phase 2 adds the Claude identifier here. */
-const identifier: Identifier = mockIdentifier;
-
 export async function identifyDish(
   photo: Buffer,
   scenario?: string,
-): Promise<Identification> {
-  const raw = await identifier(photo, scenario);
-  return removeAllergenClaims(IdentificationSchema.parse(raw));
+): Promise<ScanResponse> {
+  const demo = usesDemoScans();
+  const raw = await (demo ? mockIdentifier : claudeIdentifier)(photo, scenario);
+  return {
+    identification: removeAllergenClaims(IdentificationSchema.parse(raw)),
+    demo,
+  };
 }

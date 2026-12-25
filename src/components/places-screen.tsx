@@ -9,18 +9,19 @@ import { coarsen, usesMiles } from "@/lib/geo";
 import type { PlacesResponse } from "@/lib/schema/api";
 import type { LocationInput } from "@/lib/schema/place";
 import { Button, buttonClass } from "./button";
+import { GoogleCredit } from "./google-credit";
 import { Header } from "./header";
 import { PinIcon } from "./icons";
 import { PlaceCard } from "./place-card";
-import { PlacesMap, type NumberedPlace } from "./places-map";
+import { canShowMap, PlacesMap, type NumberedPlace } from "./places-map";
 import { useScan } from "./scan-provider";
 
 type SearchState =
   | { state: "ask"; notice?: string }
   | { state: "locating" }
-  | { state: "loading"; location: LocationInput }
-  | { state: "error"; message: string; location: LocationInput }
-  | { state: "done"; data: PlacesResponse };
+  | { state: "loading" }
+  | { state: "error"; message: string; retry: () => void }
+  | { state: "done"; data: PlacesResponse; widen: () => void };
 
 const CLUE_LABEL = {
   signage: "The sign in your photo says",
@@ -68,20 +69,28 @@ function PlacesSearch({
   const [search, setSearch] = useState<SearchState>({ state: "ask" });
   const request = useRef<AbortController | null>(null);
 
-  async function find(location: LocationInput) {
+  async function find(location: LocationInput, wide = false) {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setSearch({ state: "loading", location });
+    setSearch({ state: "loading" });
     try {
-      const data = await requestPlaces({ dishName, location, clues, scenario }, controller.signal);
-      if (!controller.signal.aborted) setSearch({ state: "done", data });
+      const data = await requestPlaces(
+        { dishName, location, wide, clues, scenario },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      setSearch({ state: "done", data, widen: () => void find(location, true) });
     } catch (err) {
       if (controller.signal.aborted) return;
       if (err instanceof AppError && err.code === "city_not_found") {
         setSearch({ state: "ask", notice: err.message });
       } else {
-        setSearch({ state: "error", message: messageFor(err), location });
+        setSearch({
+          state: "error",
+          message: messageFor(err),
+          retry: () => void find(location, wide),
+        });
       }
     }
   }
@@ -137,7 +146,7 @@ function PlacesSearch({
             <h2 className="text-xl font-bold">The search didn’t work</h2>
             <p className="mt-2">{search.message}</p>
             <div className="mt-5 grid gap-3">
-              <Button onClick={() => void find(search.location)}>Try again</Button>
+              <Button onClick={search.retry}>Try again</Button>
               <Button variant="secondary" onClick={() => setSearch({ state: "ask" })}>
                 Change location
               </Button>
@@ -145,7 +154,11 @@ function PlacesSearch({
           </div>
         )}
         {search.state === "done" && (
-          <Results data={search.data} onChangeLocation={() => setSearch({ state: "ask" })} />
+          <Results
+            data={search.data}
+            onWiden={search.data.radiusKm < 40 ? search.widen : undefined}
+            onChangeLocation={() => setSearch({ state: "ask" })}
+          />
         )}
       </main>
     </>
@@ -219,14 +232,17 @@ function LoadingPlaces() {
 
 function Results({
   data,
+  onWiden,
   onChangeLocation,
 }: {
   data: PlacesResponse;
+  onWiden?: () => void;
   onChangeLocation: () => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [miles] = useState(() => usesMiles(navigator.language));
-  const { named, likely, center } = data;
+  const { named, likely, center, demo, radiusKm } = data;
+  const hasMap = canShowMap(demo);
 
   const numbered: NumberedPlace[] = [...(named?.matches ?? []), ...likely].map(
     (place, i) => ({ ...place, number: i + 1 }),
@@ -246,7 +262,6 @@ function Results({
             place={place}
             miles={miles}
             selected={place.id === selectedId}
-            onSelect={setSelectedId}
           />
         </li>
       ))}
@@ -283,20 +298,32 @@ function Results({
 
       {numbered.length === 0 ? (
         <div className="mt-4 rounded-2xl bg-steam p-5">
-          <h2 className="text-xl font-bold">Nowhere nearby for this dish</h2>
-          <p className="mt-2">Try a bigger city close to you, or check that the dish is right.</p>
-          <Link href="/dish" className={buttonClass("primary", "mt-5")}>Check the dish</Link>
+          <h2 className="text-xl font-bold">Nowhere within {radiusKm} km for this dish</h2>
+          <p className="mt-2">
+            {onWiden
+              ? "Look further away, or check that the dish is right."
+              : "Try a bigger city close by, or check that the dish is right."}
+          </p>
+          <div className="mt-5 grid gap-3">
+            {onWiden && <Button onClick={onWiden}>Look within 40 km</Button>}
+            <Link href="/dish" className={buttonClass(onWiden ? "secondary" : "primary")}>
+              Check the dish
+            </Link>
+          </div>
         </div>
       ) : (
-        <div className="mt-3 grid gap-6 lg:grid-cols-2 lg:items-start">
-          <div className="lg:sticky lg:top-6">
-            <PlacesMap
-              center={center}
-              places={numbered}
-              selectedId={selectedId}
-              onSelect={selectFromMap}
-            />
-          </div>
+        <div className={`mt-3 grid gap-6 lg:items-start ${hasMap ? "lg:grid-cols-2" : "lg:max-w-xl"}`}>
+          {hasMap && (
+            <div className="lg:sticky lg:top-6">
+              <PlacesMap
+                demo={demo}
+                center={center}
+                places={numbered}
+                selectedId={selectedId}
+                onSelect={selectFromMap}
+              />
+            </div>
+          )}
           <div className="grid gap-7">
             {matches.length > 0 && (
               <section aria-labelledby="matches-heading">
@@ -313,6 +340,7 @@ function Results({
                 {list(others)}
               </section>
             )}
+            {!demo && <GoogleCredit attributions={numbered.flatMap((p) => p.attributions)} />}
           </div>
         </div>
       )}

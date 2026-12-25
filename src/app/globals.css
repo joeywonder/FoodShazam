@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/unbounded/index.css";
 @import "@fontsource-variable/onest/index.css";
+@import "@fontsource/roboto/latin-400.css";
 
 /* Colours come from the food and the plate: ripe plantain, kontomire leaves,
    palm oil, and the dark brown of shito. */
@@ -16,6 +17,8 @@
 
   --font-display: "Unbounded Variable", "Onest Variable", sans-serif;
   --font-sans: "Onest Variable", system-ui, sans-serif;
+  /* Only for the credit Google requires. */
+  --font-credit: "Roboto", sans-serif;
 
   --animate-rim: rim 1.4s linear infinite;
   @keyframes rim {

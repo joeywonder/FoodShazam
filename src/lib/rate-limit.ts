@@ -37,9 +37,11 @@ export function clientIp(headers: Headers): string {
 
 const TEN_MINUTES = 10 * 60 * 1000;
 
-export function enforceRateLimit(action: "scan" | "places", headers: Headers) {
-  const limit = action === "scan" ? 10 : 30;
-  if (!takeToken(`${action}:${clientIp(headers)}`, limit, TEN_MINUTES)) {
+/** Every one of these costs money, so all three are capped. */
+const LIMITS = { scan: 10, places: 30, place: 60 };
+
+export function enforceRateLimit(action: keyof typeof LIMITS, headers: Headers) {
+  if (!takeToken(`${action}:${clientIp(headers)}`, LIMITS[action], TEN_MINUTES)) {
     throw new AppError(
       "rate_limited",
       "You've reached the limit for now. Try again in about 10 minutes.",

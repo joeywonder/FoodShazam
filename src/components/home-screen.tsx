@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./button";
-import { DemoPanel } from "./demo-panel";
 import { CameraIcon, ImageIcon, LinkIcon } from "./icons";
 import { Plate } from "./plate";
 import { useScan } from "./scan-provider";
 
-export function HomeScreen() {
+export function HomeScreen({ demoPanel }: { demoPanel: React.ReactNode }) {
   const { photoUrl, status, scan, retry, reset } = useScan();
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
@@ -120,11 +119,7 @@ export function HomeScreen() {
           </>
         )}
 
-        {!scanning && (
-          <div className="mt-8">
-            <DemoPanel />
-          </div>
-        )}
+        <div className="mt-8" hidden={scanning}>{demoPanel}</div>
       </div>
     </main>
   );

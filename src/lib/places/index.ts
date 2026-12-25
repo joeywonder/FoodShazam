@@ -1,45 +1,85 @@
 import "server-only";
 import { z } from "zod";
+import { usesDemoPlaces } from "../config";
+import { AppError } from "../errors";
 import { findNamedRestaurant, isSameRestaurant } from "../evidence";
 import { distanceMeters } from "../geo";
-import type { PlacesResponse } from "../schema/api";
-import type { Clue } from "../schema/dish";
-import { LatLngSchema, PlaceSchema, type LocationInput } from "../schema/place";
+import type { PlaceResponse, PlacesResponse } from "../schema/api";
+import {
+  PlaceDetailsSchema,
+  PlaceSchema,
+  type LatLng,
+  type Place,
+  type PlaceDetails,
+  type PlacesRequestSchema,
+} from "../schema/place";
+import { googlePlaces } from "./google";
 import { mockPlaces } from "./mock";
 
-export type PlacesQuery = {
-  dishName: string;
-  location: LocationInput;
-  scenario?: string;
+export type PlacesProvider = {
+  /** null when the text isn't a town, city or district. */
+  findCity(city: string): Promise<(LatLng & { label: string }) | null>;
+  search(text: string, center: LatLng, radiusKm: number, scenario?: string): Promise<Place[]>;
+  details(id: string): Promise<PlaceDetails>;
 };
 
-export type PlacesProvider = (query: PlacesQuery) => Promise<unknown>;
+const RADIUS_KM = { near: 10, wide: 40 };
 
-const ProviderResultSchema = z.object({
-  center: LatLngSchema.extend({ label: z.string() }),
-  places: z.array(PlaceSchema),
-});
-
-/** Phase 2 adds the Google Places provider here. */
-const provider: PlacesProvider = mockPlaces;
+const pickProvider = () => (usesDemoPlaces() ? mockPlaces : googlePlaces);
 
 export async function findPlaces(
-  query: PlacesQuery & { clues: Clue[] },
+  query: z.infer<typeof PlacesRequestSchema>,
 ): Promise<PlacesResponse> {
-  const { clues, ...rest } = query;
-  const { center, places } = ProviderResultSchema.parse(await provider(rest));
-  const withDistance = places.map((place) => ({
-    ...place,
-    distanceMeters: Math.round(distanceMeters(center, place.location)),
-  }));
+  const { dishName, location, clues, scenario } = query;
+  const provider = pickProvider();
+  const radiusKm = query.wide ? RADIUS_KM.wide : RADIUS_KM.near;
 
+  const center =
+    location.type === "coords"
+      ? { ...location.coords, label: "your location" }
+      : await provider.findCity(location.city);
+  if (!center) {
+    throw new AppError(
+      "city_not_found",
+      "We couldn’t find that city. Check the spelling, or add the country.",
+      404,
+    );
+  }
+
+  const find = async (text: string) =>
+    z
+      .array(PlaceSchema)
+      .parse(await provider.search(text, center, radiusKm, scenario))
+      .map((place) => ({
+        ...place,
+        distanceMeters: Math.round(distanceMeters(center, place.location)),
+      }));
+
+  // A restaurant named in the photo may not rank for the dish, so look it up too.
   const named = findNamedRestaurant(clues);
-  if (!named) return { center, named: null, likely: withDistance };
+  const [forDish, forName] = await Promise.all([
+    find(dishName),
+    named ? find(named.name) : [],
+  ]);
 
-  const isMatch = (p: { name: string }) => isSameRestaurant(p.name, named.name);
+  const base = { center, radiusKm, demo: usesDemoPlaces() };
+  if (!named) return { ...base, named: null, likely: forDish };
+
+  const matches = new Map(
+    [...forDish, ...forName]
+      .filter((place) => isSameRestaurant(place.name, named.name))
+      .map((place) => [place.id, place]),
+  );
   return {
-    center,
-    named: { ...named, matches: withDistance.filter(isMatch) },
-    likely: withDistance.filter((p) => !isMatch(p)),
+    ...base,
+    named: { ...named, matches: [...matches.values()] },
+    likely: forDish.filter((place) => !matches.has(place.id)),
+  };
+}
+
+export async function getPlace(id: string): Promise<PlaceResponse> {
+  return {
+    place: PlaceDetailsSchema.parse(await pickProvider().details(id)),
+    demo: usesDemoPlaces(),
   };
 }

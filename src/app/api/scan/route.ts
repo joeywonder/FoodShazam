@@ -1,8 +1,10 @@
 import { cleanPhoto, MAX_UPLOAD_BYTES } from "@/lib/clean-photo";
-import { AppError, errorResponse } from "@/lib/errors";
+import { AppError, errorResponse, freshJson } from "@/lib/errors";
 import { identifyDish } from "@/lib/identify";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import type { ScanResponse } from "@/lib/schema/api";
+
+/** Seconds. Leaves room for one retry of a slow identification. */
+export const maxDuration = 60;
 
 const tooLarge = () =>
   new AppError("image_too_large", "That photo is too large. Use one under 4 MB.", 413);
@@ -24,13 +26,9 @@ export async function POST(request: Request) {
 
     const scenario = form?.get("scenario");
     const cleaned = await cleanPhoto(new Uint8Array(await photo.arrayBuffer()));
-    const body: ScanResponse = {
-      identification: await identifyDish(
-        cleaned,
-        typeof scenario === "string" ? scenario : undefined,
-      ),
-    };
-    return Response.json(body);
+    return freshJson(
+      await identifyDish(cleaned, typeof scenario === "string" ? scenario : undefined),
+    );
   } catch (err) {
     return errorResponse(
       err,

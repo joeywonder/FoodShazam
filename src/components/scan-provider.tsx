@@ -20,7 +20,7 @@ type ScanStatus =
   | { state: "idle" }
   | { state: "scanning" }
   | { state: "error"; message: string }
-  | { state: "done"; result: Identification };
+  | { state: "done"; result: Identification; demo: boolean };
 
 type ScanContextValue = {
   photoUrl: string | null;
@@ -71,9 +71,9 @@ export function ScanProvider({ children }: { children: React.ReactNode }) {
       try {
         const blob = await getBlob();
         if (signal.aborted) return;
-        const { identification } = await requestScan(blob, demo.scan, signal);
+        const { identification, demo: isDemo } = await requestScan(blob, demo.scan, signal);
         if (signal.aborted) return;
-        setStatus({ state: "done", result: identification });
+        setStatus({ state: "done", result: identification, demo: isDemo });
         if (identification.status === "dish" || identification.status === "multiple_dishes") {
           router.push("/dish");
         }

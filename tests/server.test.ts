@@ -9,6 +9,9 @@ import { makePhoto } from "../e2e/make-photo";
 let photo: Buffer;
 beforeAll(async () => {
   photo = await makePhoto();
+  // Force demo mode, whatever keys this machine has.
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
+  vi.stubEnv("GOOGLE_PLACES_API_KEY", "");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

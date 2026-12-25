@@ -43,7 +43,7 @@ test("photo to dish to places, with a manual city", async ({ page }) => {
   await expect(page.getByText("Rating unknown")).toBeVisible();
   await expect(page.getByText(/Your photo names/)).toHaveCount(0);
   await page.getByRole("button", { name: "3, Sample Grill" }).click();
-  await expect(page.locator("#place-demo-3")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#place-demo-3")).toHaveAttribute("data-selected", "true");
 });
 
 test("the phone removes GPS before uploading", async ({ page }) => {
@@ -177,11 +177,31 @@ test("a scan can be cancelled", async ({ page }) => {
 test("no places and a places outage", async ({ page }) => {
   await scan(page, "confident", "none");
   await searchCity(page);
-  await expect(heading(page, "Nowhere nearby for this dish")).toBeVisible();
+  await expect(heading(page, "Nowhere within 10 km for this dish")).toBeVisible();
   await scan(page, "confident", "failure");
   await searchCity(page);
   await expect(heading(page, "The search didn’t work")).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+test("a place page shows what's known and what isn't", async ({ page }) => {
+  await scan(page);
+  await searchCity(page);
+  await page.getByRole("link", { name: /Demo Chop Bar/ }).click();
+  await expect(heading(page, "Demo Chop Bar")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Call/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Get directions" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Places", exact: true }).click();
+  await page.getByRole("link", { name: /Placeholder Canteen/ }).click();
+  await expect(heading(page, "Placeholder Canteen")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Call/ }).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByText("Unknown", { exact: true }).filter({ visible: true })).toHaveCount(4);
+});
+
+test("a place that doesn't exist is explained", async ({ page }) => {
+  await page.goto("/place/no-such-place");
+  await expect(heading(page, "We can’t show this place")).toBeVisible();
+  await expect(page.getByText("no longer listed")).toBeVisible();
 });
 
 test("opening a later screen directly sends you to the start", async ({ page }) => {

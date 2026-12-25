@@ -1,4 +1,4 @@
-import { AppError, errorResponse } from "@/lib/errors";
+import { AppError, errorResponse, freshJson } from "@/lib/errors";
 import { findPlaces } from "@/lib/places";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { PlacesRequestSchema } from "@/lib/schema/place";
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       throw new AppError("bad_request", "Choose a dish and a location first.", 400);
     }
-    return Response.json(await findPlaces(parsed.data));
+    return freshJson(await findPlaces(parsed.data));
   } catch (err) {
     return errorResponse(
       err,

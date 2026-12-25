@@ -41,6 +41,11 @@ export function DishScreen() {
       </div>
       <main className="mx-auto w-full max-w-md flex-1 px-5 pb-10">
         <Plate photoUrl={photoUrl} alt="Your photo" className="mx-auto -mt-28 w-full max-w-84" />
+        {status.state === "done" && status.demo && (
+          <p className="mt-5 text-center text-sm text-husk">
+            Demo result. It isn’t based on your photo.
+          </p>
+        )}
         {/* The key remounts each step so its heading takes focus. */}
         {current.step === "pick-dish" && (
           <PickDish
