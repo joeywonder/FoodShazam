@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/unbounded/index.css";
+@import "@fontsource-variable/onest/index.css";
+
+/* Colours come from the food and the plate: ripe plantain, kontomire leaves,
+   palm oil, and the dark brown of shito. */
+@theme {
+  --color-plantain: #ffc02e;
+  --color-leaf: #14603f;
+  --color-leaf-dark: #0c4329;
+  --color-palm: #b32d14;
+  --color-shito: #2b1210;
+  --color-husk: #6b4f46;
+  --color-enamel: #ffffff;
+  --color-steam: #f3f1ee;
+
+  --font-display: "Unbounded Variable", "Onest Variable", sans-serif;
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+
+  --animate-rim: rim 1.4s linear infinite;
+  @keyframes rim {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-enamel);
+    color: var(--color-shito);
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-shito);
+    outline-offset: 3px;
+  }
+  h1:focus {
+    outline: none;
+  }
+}
+
+@layer utilities {
+  .rim-sweep {
+    background: conic-gradient(
+      from 0deg,
+      var(--color-leaf) 0 62%,
+      var(--color-enamel) 88%,
+      var(--color-leaf) 100%
+    );
+  }
+}
+
+/* With reduced motion the sweep pulses instead of spinning. */
+@media (prefers-reduced-motion: reduce) {
+  .rim-sweep {
+    animation: rim-pulse 2s ease-in-out infinite !important;
+  }
+  @keyframes rim-pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
