@@ -44,7 +44,11 @@ What each step asks for:
 
 - Place data is never stored or cached. Only place IDs may be saved.
 - Places may only be shown on a Google map. With no map key, the app shows the list alone.
-- "Google Maps" and any supplier it names must stay next to the data, unaltered.
+- The Google Maps logo and any supplier it names must stay next to the data, unaltered.
+- The app must have public terms and privacy pages that link to Google's. Have someone review
+  `src/app/terms` and `src/app/privacy`, and add a contact address, before launch.
+- A Google billing address in the European Economic Area comes with different terms. Check them
+  first: showing places on a map may not be allowed.
 
 ## Check it
 

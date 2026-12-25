@@ -21,7 +21,7 @@ test("with keys set: scan, widen the search, open a place", async ({ page }) => 
 
   // No map key in tests: Google's data must not appear on the drawn map.
   await expect(page.getByText("Demo map")).toHaveCount(0);
-  await expect(page.getByText("Google Maps", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Google Maps" })).toBeVisible();
   await expect(page.getByText("Price unknown")).toBeVisible();
 
   // Going back to the list must not pay for the search again.

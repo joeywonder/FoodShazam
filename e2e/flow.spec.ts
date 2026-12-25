@@ -204,6 +204,15 @@ test("a place that doesn't exist is explained", async ({ page }) => {
   await expect(page.getByText("no longer listed")).toBeVisible();
 });
 
+test("privacy and terms are public and link to Google's", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(heading(page, "Privacy")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Google Privacy Policy" })).toBeVisible();
+  await page.goto("/terms");
+  await expect(page.getByRole("link", { name: "Google Maps terms" })).toBeVisible();
+});
+
 test("opening a later screen directly sends you to the start", async ({ page }) => {
   await page.goto("/dish");
   await expect(heading(page, "No dish to show")).toBeVisible();

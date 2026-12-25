@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./button";
 import { CameraIcon, ImageIcon, LinkIcon } from "./icons";
@@ -120,6 +121,13 @@ export function HomeScreen({ demoPanel }: { demoPanel: React.ReactNode }) {
         )}
 
         <div className="mt-8" hidden={scanning}>{demoPanel}</div>
+        <nav aria-label="Legal" className="mt-4 flex justify-center gap-6">
+          {[["/privacy", "Privacy"], ["/terms", "Terms"]].map(([href, label]) => (
+            <Link key={href} href={href} className="inline-flex min-h-12 items-center underline underline-offset-4">
+              {label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </main>
   );

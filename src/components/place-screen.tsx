@@ -137,14 +137,14 @@ function PlaceDetailsView({ place, demo }: PlaceResponse) {
             )}
           </Detail>
         </dl>
-        <p className="mt-6 rounded-2xl bg-steam p-4">
-          We haven’t checked the menu. Call ahead about the dish and any allergies.
-        </p>
         {!demo && (
           <div className="mt-5">
             <GoogleCredit attributions={place.attributions} />
           </div>
         )}
+        <p className="mt-6 rounded-2xl bg-steam p-4">
+          We haven’t checked the menu. Call ahead about the dish and any allergies.
+        </p>
       </main>
     </>
   );
